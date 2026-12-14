@@ -2,6 +2,15 @@
 
 # pi-android-screenshots
 
+<details>
+<summary>Meet the Workshop mascot 🐾</summary>
+
+![Illustrated brindle Workshop dog, pi-android-screenshots mascot](docs/workshop-mascot.gif)
+
+[More project mascots at Rui’s Workshop](https://rui-dog-portfolio.joseruiacosta.chatgpt.site).
+
+</details>
+
 A local, read-only Pi extension for saved Android screenshots in Termux. Registers
 one tool, `screenshots`, to list image metadata or open a selected image. No ADB,
 clipboard, live capture, or background watching.
