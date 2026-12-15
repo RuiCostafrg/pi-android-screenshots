@@ -1,0 +1,12 @@
+# Proof coverage
+
+Main audited: `2252f3c0ca706a4d41d39fc89b719b058f0e42d7`.
+
+| Production surface | Evidence and limits |
+|---|---|
+| `core.mjs`: filename eligibility | `Scan.lean` proves properties of the abstract filter. Node regression exercises directory enumeration and direct selection; proof does not cover I/O. |
+| `core.mjs`: page marker | `Paging.lean` proves next offset strictly advances and is inside the static result set; exact-end and overflow-side absence. 50 real calls with 61 files checked against BigInt arithmetic and an independent selecting predicate, including MAX_SAFE_INTEGER. Actual JS arrays are far smaller than MAX_SAFE_INTEGER, so rounded sums beyond it cannot become a valid page marker. |
+| Filesystem path/open/read, bytes, cancellation | Existing Node cases are tests, not proofs; filesystem races/metadata and image decoders not modeled. |
+| Pi tool registration, Android/Termux runtime and CI | Not formally verified; no live Termux or full Pi runtime in this pass. |
+
+Recheck with Lean 4.35.0; run the paging replay with `node docs/proofs/paging-replay.mjs`. No package or production contract added by this phase.
