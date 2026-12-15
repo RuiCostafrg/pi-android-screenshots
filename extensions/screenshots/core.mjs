@@ -1,6 +1,7 @@
 import { readdir, lstat, realpath, open } from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 
 export const DIRECTORY = "/storage/emulated/0/Screenshots";
 const SUFFIXES = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif"]);
@@ -46,17 +47,52 @@ export async function scan(directory = DIRECTORY, signal) {
   return images.map(({ mtime, ...item }) => item);
 }
 
-export async function listScreenshots({ limit = 10, offset = 0, contains } = {}, directory = DIRECTORY, signal) {
+const snapshots = new Map();
+const SNAPSHOT_TTL_MS = 300_000;
+const SNAPSHOT_LIMIT = 8;
+const SNAPSHOT_MAX_ITEMS = 5000;
+
+export async function listScreenshots({ limit = 10, offset = 0, contains, stable, snapshot } = {}, directory = DIRECTORY, signal) {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw new Error("limit must be an integer from 1 to 50.");
   if (!Number.isSafeInteger(offset) || offset < 0) throw new Error("offset must be a nonnegative integer.");
   if (contains !== undefined && (typeof contains !== "string" || contains.length > 200)) throw new Error("contains must be a string of at most 200 characters.");
-  let items = await scan(directory, signal);
-  if (contains) items = items.filter(item => item.filename.toLowerCase().includes(contains.toLowerCase()));
+  if (stable !== undefined && typeof stable !== "boolean") throw new Error("stable must be a boolean.");
+  if (snapshot !== undefined && (typeof snapshot !== "string" || snapshot.length !== 36)) throw new Error("Invalid screenshot snapshot.");
+  if (snapshot !== undefined && (stable !== undefined || contains !== undefined)) {
+    throw new Error("Continue with snapshot, offset and limit only; the original filter is retained.");
+  }
+  if (stable && offset !== 0) throw new Error("Start stable pagination at offset 0.");
+
+  checkAbort(signal);
+  let items;
+  if (snapshot !== undefined) {
+    const saved = snapshots.get(snapshot);
+    if (!saved || saved.directory !== directory || saved.expires <= performance.now()) {
+      if (saved?.expires <= performance.now()) snapshots.delete(snapshot);
+      throw new Error("Screenshot snapshot expired or unavailable. Restart with stable: true.");
+    }
+    items = saved.items;
+  } else {
+    items = await scan(directory, signal);
+    if (contains) items = items.filter(item => item.filename.toLowerCase().includes(contains.toLowerCase()));
+  }
+
+  checkAbort(signal);
+  const next = offset + limit < items.length ? offset + limit : null;
+  if (stable && next !== null) {
+    if (items.length > SNAPSHOT_MAX_ITEMS) throw new Error("Too many results for stable pagination; narrow the filename filter.");
+    const now = performance.now();
+    for (const [id, saved] of snapshots) if (saved.expires <= now) snapshots.delete(id);
+    while (snapshots.size >= SNAPSHOT_LIMIT) snapshots.delete(snapshots.keys().next().value);
+    snapshot = randomUUID();
+    snapshots.set(snapshot, { directory, items, expires: now + SNAPSHOT_TTL_MS });
+  }
   return {
     directory, order: "modification time descending, filename ascending on ties",
     total: items.length, offset,
-    next_offset: offset + limit < items.length ? offset + limit : null,
-    screenshots: items.slice(offset, offset + limit),
+    next_offset: next,
+    ...(snapshot === undefined ? {} : { snapshot }),
+    screenshots: items.slice(offset, offset + limit).map(item => ({ ...item })),
   };
 }
 
