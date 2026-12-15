@@ -10,3 +10,20 @@ Main audited: `2252f3c0ca706a4d41d39fc89b719b058f0e42d7`.
 | Pi tool registration, Android/Termux runtime and CI | Not formally verified; no live Termux or full Pi runtime in this pass. |
 
 Recheck with Lean 4.35.0; run the paging replay with `node docs/proofs/paging-replay.mjs`. No package or production contract added by this phase.
+
+## Full pagination walks
+
+`PagingSnapshot.lean` proves that following page markers reconstructs the exact
+ordered suffix for **any finite fixed list**, any positive page size, and
+any starting offset (including at or beyond the end). The fuel bound is a
+termination witness: each next marker advances by at least one.
+The source linkage is `slice(offset, offset + limit)` as drop then take and
+`offset + limit < length` as the transition. JavaScript list construction and
+its numeric implementation are not extracted into Lean.
+
+`node docs/proofs/paging-walk-replay.mjs` matched 81 page walks (229 API calls)
+against independent suffixes on a temporary filesystem including tied timestamps
+and a maximum-safe-integer start. The changing-directory controls reproduced
+both a duplicate after insertion ahead of the cursor and a skipped item after
+deletion ahead of the cursor. These are limits of live offset pagination, not a
+contradiction of the fixed-list theorem. No runtime behavior changed.
