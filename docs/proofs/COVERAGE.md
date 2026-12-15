@@ -26,4 +26,20 @@ against independent suffixes on a temporary filesystem including tied timestamps
 and a maximum-safe-integer start. The changing-directory controls reproduced
 both a duplicate after insertion ahead of the cursor and a skipped item after
 deletion ahead of the cursor. These are limits of live offset pagination, not a
-contradiction of the fixed-list theorem. No runtime behavior changed.
+contradiction of the fixed-list theorem. The existing live-offset mode is unchanged.
+
+## Production snapshot continuation
+
+The new opt-in mode retains the filtered, ordered rows in process and does not
+rescan while serving a valid continuation. `StablePaging.serve` models the
+lookup as an optional cache entry, directory equality, strict expiration and
+the implementation's exact slice/next operation. Five further Lean statements
+cover acceptance, exact page and next offset, independence from all live files,
+eviction without fallback and full traversal on valid retained pages.
+No JavaScript or TypeScript code is extracted from Lean; source correspondence
+is by inspection and endpoint differential tests.
+
+All 11 Node tests passed with temporary fixtures. The actual TypeScript wrapper
+executed in a test double with an injected fixture directory. Live Pi/Termux,
+the runtime clock and cache implementation, and atomic initial scanning are
+not proved. Snapshot metadata does not preserve file contents.
