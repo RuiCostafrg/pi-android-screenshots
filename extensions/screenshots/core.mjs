@@ -10,9 +10,13 @@ function checkAbort(signal) {
   if (signal?.aborted) throw new Error("Screenshot operation cancelled.");
 }
 
+function validFilename(filename) {
+  return !(typeof filename !== "string" || !filename || filename === "." || filename === ".." ||
+      /[\\/\x00-\x1f\x7f]/.test(filename) || !SUFFIXES.has(path.extname(filename).toLowerCase()));
+}
+
 export function validateFilename(filename) {
-  if (typeof filename !== "string" || !filename || filename === "." || filename === ".." ||
-      /[\\/\x00-\x1f\x7f]/.test(filename) || !SUFFIXES.has(path.extname(filename).toLowerCase())) {
+  if (!validFilename(filename)) {
     throw new Error("Use an exact screenshot filename from screenshots list, not a path.");
   }
 }
@@ -28,9 +32,8 @@ export async function scan(directory = DIRECTORY, signal) {
   const images = [];
   for (const entry of entries) {
     checkAbort(signal);
-    if (!entry.isFile() || !SUFFIXES.has(path.extname(entry.name).toLowerCase())) continue;
+    if (!entry.isFile() || !validFilename(entry.name)) continue;
     try {
-      validateFilename(entry.name);
       const info = await lstat(path.join(directory, entry.name));
       if (info.isFile() && info.size > 0) images.push({ ...metadata(entry.name, info), mtime: info.mtimeMs });
     } catch (error) {
