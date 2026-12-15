@@ -98,3 +98,11 @@ test("rejects invalid image bytes, oversized files, symlinks and cancelled reads
   const controller = new AbortController(); controller.abort();
   await assert.rejects(readScreenshot("old.png", directory, controller.signal), /cancelled/);
 }));
+
+test("unselectable directory entries do not hide usable screenshots", () => fixture(async directory => {
+  const invalid = "unexpected\nname.png";
+  await writeFile(path.join(directory, invalid), "image");
+  assert.deepEqual((await listScreenshots({}, directory)).screenshots.map(x => x.filename), ["a.png", "b.JPG", "old.png"]);
+  assert.equal((await selectScreenshot(undefined, directory)).filename, "a.png");
+  await assert.rejects(selectScreenshot(invalid, directory), /exact screenshot filename/);
+}));
