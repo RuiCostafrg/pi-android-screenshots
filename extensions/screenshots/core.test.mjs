@@ -106,3 +106,31 @@ test("unselectable directory entries do not hide usable screenshots", () => fixt
   assert.equal((await selectScreenshot(undefined, directory)).filename, "a.png");
   await assert.rejects(selectScreenshot(invalid, directory), /exact screenshot filename/);
 }));
+
+test("snapshot freezes ordered metadata across insertions and deletions", () => fixture(async directory => {
+  const first = await listScreenshots({stable: true, limit: 1, contains: "."}, directory);
+  assert.equal(first.screenshots[0].filename, "a.png");
+  assert.equal(first.snapshot.length, 36);
+  first.screenshots[0].filename = "caller mutation";
+  await rm(path.join(directory, "a.png"));
+  await rm(path.join(directory, "b.JPG"));
+  await writeFile(path.join(directory, "new.png"), "image");
+  const second = await listScreenshots({snapshot: first.snapshot, offset: first.next_offset, limit: 2}, directory);
+  assert.deepEqual(second.screenshots.map(x => x.filename), ["b.JPG", "old.png"]);
+  assert.equal(second.total, 3);
+  assert.equal(second.next_offset, null);
+  const retry = await listScreenshots({snapshot: first.snapshot, offset: 0, limit: 1}, directory);
+  assert.equal(retry.screenshots[0].filename, "a.png");
+  const live = await listScreenshots({}, directory);
+  assert.ok(!("snapshot" in live));
+  assert.deepEqual(live.screenshots.map(x=>x.filename), ["new.png","old.png"]);
+  await assert.rejects(listScreenshots({snapshot:first.snapshot, contains:"old"},directory), /original filter/);
+  await assert.rejects(listScreenshots({snapshot:first.snapshot},directory+"-different"), /unavailable/);
+  await assert.rejects(listScreenshots({stable:true,offset:1},directory), /offset 0/);
+}));
+
+test("snapshot cache is bounded and fails rather than falling back to live offset", () => fixture(async directory => {
+  const old = await listScreenshots({stable:true,limit:1},directory);
+  for (let i=0;i<8;i++) await listScreenshots({stable:true,limit:1},directory);
+  await assert.rejects(listScreenshots({snapshot:old.snapshot,offset:old.next_offset},directory),/unavailable/);
+}));
