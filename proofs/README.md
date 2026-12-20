@@ -20,7 +20,7 @@ and the Lean compiler that builds the model for the replay.
 
 ## Run it
 
-On Linux with Node 24.20 or later:
+On Linux x64 or arm64 with Node 24.20 or later:
 
 ```sh
 bash proofs/prove.sh
