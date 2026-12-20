@@ -1,5 +1,6 @@
-import Std
-namespace PagingSnapshot
+/-! The page arithmetic of `listScreenshots` in `extensions/screenshots/core.mjs`:
+`items.slice(offset, offset + limit)` and `next_offset = offset + limit < items.length ? offset + limit : null`. -/
+namespace Paging
 -- `slice(offset, offset + limit)` modeled as take after dropping offset.
 def page (xs : List α) (offset limit : Nat) : List α :=
   (xs.drop offset).take limit
@@ -41,44 +42,23 @@ theorem walkReturnsOrderedSuffix (xs : List α) (limit fuel offset : Nat)
 theorem allPagesRecoverInput (xs : List α) (limit : Nat) (positive : 0 < limit) :
     walk xs limit xs.length 0 = xs := by
   simpa using walkReturnsOrderedSuffix xs limit xs.length 0 positive (by omega)
-end PagingSnapshot
+/-- A page marker always moves forward and stays inside the list. -/
+theorem nextAdvancesInside (total offset limit n : Nat)
+    (positive : 0 < limit) (h : next total offset limit = some n) :
+    offset < n ∧ n < total := by
+  unfold next at h
+  split at h
+  · cases h; omega
+  · contradiction
 
-namespace StablePaging
-open PagingSnapshot
+end Paging
 
--- Abstracts retained Map entry, directory equality and the monotonic expiry check.
-structure Snapshot (α : Type) where
-  dir : Nat
-  expires : Nat
-  rows : List α
-
-def serve (stored : Option (Snapshot α)) (dir now offset limit : Nat)
-    (_liveRows : List α) : Option (List α × Option Nat) :=
-  stored.bind fun e =>
-    if dir = e.dir ∧ now < e.expires then
-      some (page e.rows offset limit, next e.rows.length offset limit)
-    else none
-
-theorem acceptedExactlyForMatchingUnexpired (e : Snapshot α)
-    (dir now offset limit : Nat) (live : List α) :
-    (serve (some e) dir now offset limit live).isSome = true ↔ dir = e.dir ∧ now < e.expires := by
-  by_cases h : dir = e.dir ∧ now < e.expires <;> simp [serve, h]
-
-theorem snapshotPageExact (e : Snapshot α) (now offset limit : Nat)
-    (live : List α) (valid : now < e.expires) :
-    serve (some e) e.dir now offset limit live =
-      some (page e.rows offset limit, next e.rows.length offset limit) := by
-  simp [serve, valid]
-
-theorem actualLiveRowsIrrelevant (stored : Option (Snapshot α)) (dir now offset limit : Nat)
-    (before after : List α) :
-    serve stored dir now offset limit before = serve stored dir now offset limit after := rfl
-
-theorem evictedDoesNotFallBack (dir now offset limit : Nat) (live : List α) :
-    serve none dir now offset limit live = none := rfl
-
-theorem completeValidSnapshotReturnsOriginal (e : Snapshot α) (limit : Nat)
-    (positive : 0 < limit) :
-    walk e.rows limit e.rows.length 0 = e.rows :=
-  allPagesRecoverInput e.rows limit positive
-end StablePaging
+/-- One case per input line, `total offset limit`; prints the page's first and last index, then the next offset or `null`. -/
+def main : IO Unit := do
+  for line in (← (← IO.getStdin).readToEnd).splitOn "\n" do
+    match line.splitOn " " |>.map String.toNat? with
+    | [some total, some offset, some limit] =>
+      let rows := (Paging.page (List.range total) offset limit)
+      let next := (Paging.next total offset limit).map toString |>.getD "null"
+      IO.println s!"{rows.head?.map toString |>.getD "-"} {rows.getLast?.map toString |>.getD "-"} {next}"
+    | _ => pure ()
