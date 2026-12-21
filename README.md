@@ -62,13 +62,13 @@ opening them, since taking a new screenshot changes list positions.
 
 Each row is a separate call to `screenshots`.
 
-| Goal | Arguments |
-| --- | --- |
-| Newest ten | `{"action":"list","limit":10}` |
-| Next ten | `{"action":"list","limit":10,"offset":10}` |
-| Filter by name | `{"action":"list","contains":"2026-10-08"}` |
-| Open newest | `{"action":"read"}` |
-| Open one | `{"action":"read","filename":"example.png"}` |
+| Goal           | Arguments                                    |
+| -------------- | -------------------------------------------- |
+| Newest ten     | `{"action":"list","limit":10}`               |
+| Next ten       | `{"action":"list","limit":10,"offset":10}`   |
+| Filter by name | `{"action":"list","contains":"2026-10-08"}`  |
+| Open newest    | `{"action":"read"}`                          |
+| Open one       | `{"action":"read","filename":"example.png"}` |
 
 Listings read metadata only, not images. `limit` defaults to 10 (maximum 50).
 `offset` supports pagination. `contains` is a case-insensitive filename substring,
@@ -79,8 +79,8 @@ content hashes. `read` returns one image; call twice to compare two images.
 Codemode supports structured listing results and image blocks:
 
 ```js
-text(await tools.screenshots({action: "list", limit: 10}));
-const screenshot = await tools.screenshots({action: "read"});
+text(await tools.screenshots({ action: "list", limit: 10 }));
+const screenshot = await tools.screenshots({ action: "read" });
 text(screenshot.note);
 image(screenshot);
 ```
@@ -118,10 +118,10 @@ CI runs the [core tests](extensions/screenshots/core.test.mjs) on every push and
 
 **If you already know the filename, reuse it.** Selecting “latest” scans the directory again. An exact filename also keeps a new screenshot from changing your selection.
 
-| Selection | Median | p95 |
-| --- | ---: | ---: |
+| Selection        |    Median |       p95 |
+| ---------------- | --------: | --------: |
 | Latest in folder | 34.270 ms | 43.488 ms |
-| Known filename | 0.076 ms | 0.133 ms |
+| Known filename   |  0.076 ms |  0.133 ms |
 
 Local Linux x86-64, Node 24.24.0, 1,000 synthetic one-byte files. Five warm-up pairs, then 30 timed pairs with alternating order and a same-name check. Nearest-rank p95. This measures **file selection only**, excluding the initial listing, image validation/decoding, Pi and model time. It is not a phone benchmark or a comparison with another app.
 

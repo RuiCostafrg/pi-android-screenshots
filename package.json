@@ -4,20 +4,22 @@
   "private": true,
   "description": "Read-only Pi tool for listing and opening saved Android screenshots in Termux.",
   "keywords": [
-    "pi-package",
     "android",
-    "termux",
-    "screenshots"
+    "pi-package",
+    "screenshots",
+    "termux"
   ],
   "type": "module",
-  "pi": {
-    "extensions": [
-      "./extensions/screenshots/index.ts"
-    ]
-  },
   "scripts": {
     "test": "node --test extensions/screenshots/core.test.mjs",
-    "test:pi": "node scripts/smoke-pi.mjs"
+    "test:pi": "node scripts/smoke-pi.mjs",
+    "lint:oxc": "oxlint .",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
+  },
+  "devDependencies": {
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0"
   },
   "peerDependencies": {
     "@earendil-works/pi-ai": "*",
@@ -26,5 +28,10 @@
   "overrides": {
     "minimatch": "11.0.13",
     "semver": "7.8.6"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/screenshots/index.ts"
+    ]
   }
 }
