@@ -112,7 +112,7 @@ Tests use temporary directories, not personal screenshots. They cover sorting,
 pagination, original image-byte output, format detection, size limits, cancellation,
 and path restrictions.
 
-The [core tests](extensions/screenshots/core.test.mjs) passed **8/8** on Linux x86-64 with Node 24.24.0, package 0.1.1. This checks filesystem behavior, not an installed Pi session.
+CI runs the [core tests](extensions/screenshots/core.test.mjs) on every push and pull request. They check filesystem behavior, not an installed Pi session.
 
 ### Selection benchmark
 
