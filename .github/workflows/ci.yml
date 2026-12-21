@@ -22,6 +22,8 @@ jobs:
           cache: npm
       - run: npm ci --omit=peer --ignore-scripts
       - run: npm test
+      - run: npm run lint:oxc
+      - run: npm run format:check
 
   pdd:
     runs-on: ubuntu-latest
