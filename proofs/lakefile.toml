@@ -1,0 +1,10 @@
+name = "proofs"
+defaultTargets = ["Proofs", "paging"]
+
+[[lean_lib]]
+name = "Proofs"
+roots = ["Paging", "AxiomAudit"]
+
+[[lean_exe]]
+name = "paging"
+root = "Paging"
