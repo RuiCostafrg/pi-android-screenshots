@@ -18,7 +18,7 @@ for (let i = 0; i < 23; i++) {
 }
 
 try {
-  const expected = (await listScreenshots({ limit: 50 }, dir)).screenshots.map(x => x.filename);
+  const expected = (await listScreenshots({ limit: 50 }, dir)).screenshots.map((x) => x.filename);
   assert.equal(expected.length, 23);
 
   // 1. Every page and next offset of a live listing, against the model.
@@ -35,7 +35,11 @@ try {
     const page = await listScreenshots({ offset, limit }, dir);
     const [first, last, next] = proven[i].split(" ");
     const rows = first === "-" ? [] : expected.slice(Number(first), Number(last) + 1);
-    assert.deepEqual(page.screenshots.map(x => x.filename), rows, `offset ${offset}, limit ${limit}`);
+    assert.deepEqual(
+      page.screenshots.map((x) => x.filename),
+      rows,
+      `offset ${offset}, limit ${limit}`,
+    );
     assert.equal(String(page.next_offset), next, `offset ${offset}, limit ${limit}`);
   }
 
@@ -43,12 +47,12 @@ try {
   for (const limit of [1, 2, 5, 22]) {
     const seen = [];
     let page = await listScreenshots({ stable: true, limit }, dir);
-    seen.push(...page.screenshots.map(x => x.filename));
+    seen.push(...page.screenshots.map((x) => x.filename));
     for (let step = 0; page.next_offset !== null; step++) {
       await add(`new-${limit}-${step}.png`, 5000);
       await rm(join(dir, expected[expected.length - 1 - step]), { force: true });
       page = await listScreenshots({ snapshot: page.snapshot, offset: page.next_offset, limit }, dir);
-      seen.push(...page.screenshots.map(x => x.filename));
+      seen.push(...page.screenshots.map((x) => x.filename));
     }
     assert.deepEqual(seen, expected, `stable walk, limit ${limit}`);
     for (const name of expected) await add(name, 1000 + Math.floor(Number(name.slice(6, 8)) / 3));
