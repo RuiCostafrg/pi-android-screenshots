@@ -197,3 +197,12 @@ find it.
 - `extensions/screenshots/core.test.mjs`: filesystem behavior tests.
 
 No screenshots, credentials, account details, or Pi sessions belong in this repo.
+
+### Stable pagination while files are changing
+
+Existing calls without `stable` still use live offsets. For a stable walk:
+
+1. Call `screenshots({action: "list", stable: true, limit: 10, contains: "optional filter"})`.
+2. While `next_offset` is non-null, call `screenshots({action: "list", snapshot: previous.snapshot, offset: previous.next_offset, limit: 10})`. Do not repeat `contains` or `stable` on continuation.
+
+The snapshot freezes the returned **metadata**, not file contents. Insertions do not appear in that walk; later-deleted files can still appear in the frozen listing and cannot be read after deletion. The initial scan itself is not an atomic filesystem snapshot. Tokens expire after five minutes, and the process keeps at most eight snapshots of up to 5,000 results each. Retry an unavailable token by starting at offset zero; use a tighter filename filter for oversized results. A single-page walk needs no token.
