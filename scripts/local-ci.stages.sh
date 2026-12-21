@@ -6,4 +6,4 @@ LOCAL_CI_DEFAULT_STAGES=(tests)
 
 prepare() { node_min 22; require npm ""; npm ci --omit=peer --ignore-scripts; }
 
-stage_tests() { npm test; }
+stage_tests() { npm test && npm run lint:oxc && npm run format:check; }

@@ -13,7 +13,7 @@
   "scripts": {
     "test": "node --test extensions/screenshots/core.test.mjs",
     "test:pi": "node scripts/smoke-pi.mjs",
-    "lint:oxc": "oxlint .",
+    "lint:oxc": "oxlint --deny-warnings .",
     "format": "oxfmt .",
     "format:check": "oxfmt --check ."
   },
